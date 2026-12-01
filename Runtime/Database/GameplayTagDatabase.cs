@@ -250,6 +250,54 @@ namespace LMK.Runtime.GameplayTags
                 if (rows[i].parent == _Handle.Index)
                     _Result.Add(new TagHandle(i));
         }
+
+        /// <summary>
+        /// Add every live tag of a registry to <paramref name="_Result"/>, implicit tags included.
+        /// Adds nothing if the registry is not loaded.
+        /// </summary>
+        public void GetTags(RegistryGuid _Registry, List<TagHandle> _Result) => GetTags(_Registry, null, _Result);
+
+        /// <summary>
+        /// Add every live tag of a registry that passes <paramref name="_Filter"/> to <paramref name="_Result"/>.
+        /// A null filter passes every tag. Adds nothing if the registry is not loaded.
+        /// </summary>
+        /// <remarks>
+        /// Visits every tag of the registry: a tag's descendants are not stored as one block, so a hierarchy
+        /// filter such as <see cref="IsSameOrDescendantOf"/> cannot stop early.
+        /// </remarks>
+        public void GetTags(RegistryGuid _Registry, Func<TagHandle, bool> _Filter, List<TagHandle> _Result)
+        {
+            if (_Result == null) return;
+
+            int registryIndex = FindRegistry(_Registry);
+            if (registryIndex < 0) return;
+
+            var (firstRow, rowCount) = GetRegistryRows(registryIndex);
+            for (int row = firstRow; row < firstRow + rowCount; row++)
+            {
+                var handle = new TagHandle(row);
+                if (_Filter == null || _Filter(handle))
+                    _Result.Add(handle);
+            }
+        }
+
+        /// <summary>
+        /// Every live tag of a registry, implicit tags included, in a new list.
+        /// The list is empty if the registry is not loaded.
+        /// </summary>
+        public List<TagHandle> GetTags(RegistryGuid _Registry) => GetTags(_Registry, (Func<TagHandle, bool>)null);
+
+        /// <summary>
+        /// Every live tag of a registry that passes <paramref name="_Filter"/>, in a new list.
+        /// A null filter passes every tag. The list is empty if the registry is not loaded.
+        /// </summary>
+        public List<TagHandle> GetTags(RegistryGuid _Registry, Func<TagHandle, bool> _Filter)
+        {
+            var result = new List<TagHandle>();
+            GetTags(_Registry, _Filter, result);
+
+            return result;
+        }
         #endregion
 
 

@@ -3,6 +3,11 @@
 All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-01
+
+### Added
+- `GameplayTagDatabase.GetTags(registry, result)` lists every live tag of a registry, and `GetTags(registry, filter, result)` only those that pass a filter. `GetTags(registry)` and `GetTags(registry, filter)` return them in a new list.
+
 ## [2.0.0] - 2026-11-25
 
 Major version: `GameplayTagControlPanel` no longer has its own search bar and options button, and `ShowHeader` (`show-header` in UXML) is removed. Hosts put their own toolbar above the panel, as the tag picker and the Gameplay Tag Editor do. Serialized data and the rest of the API are unchanged.

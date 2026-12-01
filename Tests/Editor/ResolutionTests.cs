@@ -191,5 +191,63 @@ namespace LMK.Editor.GameplayTags.Tests
             Assert.AreEqual(1, database.GetDepth(children[0]));
             Assert.AreEqual(MainRegistry, database.MainRegistryId);
         }
+
+        [Test]
+        public void GetTags_ReturnsEveryTagOfTheRegistry()
+        {
+            var database = Activate(MainBuilder()
+                .AddRegistry(PackageRegistry, "Package", TagRegistryKind.Package, new[] { Row(1, 0, "Other") }));
+
+            var tags = new List<TagHandle>();
+            database.GetTags(MainRegistry, tags);
+
+            Assert.AreEqual(6, tags.Count);
+            foreach (var handle in tags)
+                Assert.AreEqual(MainRegistry, database.GetRegistryId(handle));
+        }
+
+        [Test]
+        public void GetTags_WithFilter_ReturnsOnlyMatchingTags()
+        {
+            var database = Activate(MainBuilder());
+            var status = database.FindByPath(MainRegistry, "Status");
+
+            var tags = new List<TagHandle>();
+            database.GetTags(MainRegistry, _Handle => !database.IsImplicit(_Handle) && database.IsSameOrDescendantOf(_Handle, status), tags);
+
+            var paths = tags.ConvertAll(database.GetPath);
+            CollectionAssert.AreEquivalent(new[] { "Status.Burning", "Status.Stun" }, paths);
+        }
+
+        [Test]
+        public void GetTags_UnknownRegistry_AddsNothing()
+        {
+            var database = Activate(MainBuilder());
+
+            var tags = new List<TagHandle>();
+            database.GetTags(PackageRegistry, tags);
+            database.GetTags(PackageRegistry, _ => true, tags);
+
+            Assert.IsEmpty(tags);
+            Assert.IsEmpty(database.GetTags(PackageRegistry));
+            Assert.IsEmpty(database.GetTags(PackageRegistry, _ => true));
+        }
+
+        [Test]
+        public void GetTags_ReturningOverloads_MatchTheFillingOverloads()
+        {
+            var database = Activate(MainBuilder());
+            var status = database.FindByPath(MainRegistry, "Status");
+            bool UnderStatus(TagHandle _Handle) => database.IsSameOrDescendantOf(_Handle, status);
+
+            var all = new List<TagHandle>();
+            database.GetTags(MainRegistry, all);
+            var filtered = new List<TagHandle>();
+            database.GetTags(MainRegistry, UnderStatus, filtered);
+
+            CollectionAssert.AreEqual(all, database.GetTags(MainRegistry));
+            CollectionAssert.AreEqual(filtered, database.GetTags(MainRegistry, UnderStatus));
+            Assert.AreNotSame(database.GetTags(MainRegistry), database.GetTags(MainRegistry), "each call returns a new list");
+        }
     }
 }

@@ -219,13 +219,13 @@ An empty query matches nothing: check `IsEmpty` where no query should mean no re
       { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.lmk" ] }
     ],
     "dependencies": {
-      "com.lmk.gameplaytags": "2.0.0"
+      "com.lmk.gameplaytags": "2.1.0"
     }
     ```
 - **Git URL:** add the three packages in *Package Manager → + → Add package from git URL*, in this order, since Git URLs don't resolve dependencies:
   1. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.editor/0.4.0`
   2. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.registry/1.0.0`
-  3. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.gameplaytags/2.0.0`
+  3. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.gameplaytags/2.1.0`
 - **Embedded:** copy the `com.lmk.gameplaytags` folder into your project's `Packages/` folder, and install `com.lmk.editor` and `com.lmk.registry`.
 
 The package is published on branch `upm/com.lmk.gameplaytags`, with one tag per version (`com.lmk.gameplaytags/<version>`).
