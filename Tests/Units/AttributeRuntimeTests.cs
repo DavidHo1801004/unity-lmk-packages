@@ -82,6 +82,27 @@ namespace LMK.Editor.AbilitySystem.Tests
         }
 
         [Test]
+        public void RemovingASet_RaisesOneRemovedEvent_AfterItsAttributesAreGone()
+        {
+            var first = w.Set((Health, 40f), (MaxHealth, null));
+            var second = w.Set((Health, 80f), (Armor, 5f));
+            var unit = w.MakeUnit(first, second);
+
+            var seen = new List<(bool Health, bool MaxHealth)>();
+            unit.OnAttributesRemoved += _ => seen.Add((unit.HasAttribute(Health), unit.HasAttribute(MaxHealth)));
+
+            unit.RemoveAttributeSet(first);
+            CollectionAssert.AreEqual(new[] { first }, w.Events.SetsRemoved);
+            Assert.AreEqual((true, false), seen[0], "Health is still listed by the second set; MaxHealth is gone");
+            Assert.AreEqual(0, w.Events.AttributeChanges, "no change events");
+
+            unit.RemoveAttributeSet(second);
+            unit.RemoveAttributeSet(second);
+            CollectionAssert.AreEqual(new[] { first, second }, w.Events.SetsRemoved, "none for a set that isn't there");
+            Assert.AreEqual((false, false), seen[1]);
+        }
+
+        [Test]
         public void AddingASetTwice_IsRefused()
         {
             var set = w.Set((Health, 40f));

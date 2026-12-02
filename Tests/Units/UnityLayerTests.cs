@@ -90,8 +90,15 @@ namespace LMK.Editor.AbilitySystem.Tests
                 Assert.IsNotNull(component.System);
                 Assert.AreSame(runner.World, component.System.World, "the scene's runner");
                 Assert.AreEqual("Hero", component.System.Name);
+                Assert.IsFalse(component.IsInitialized);
+
+                var initialized = new List<(AbilitySystemComponent Component, float Armor, bool HasAbility)>();
+                component.OnSystemInitialized += c => initialized.Add((c, c.System.GetCurrent(Armor), c.System.FindAbility(ability) != null));
 
                 Message(component, "Start");
+                Assert.IsTrue(component.IsInitialized);
+                Assert.AreEqual(1, initialized.Count);
+                Assert.AreEqual((component, 15f, true), initialized[0], "raised after the sets, startup effects and abilities");
                 Assert.AreSame(hero, component.System.ActorInfo.AvatarGameObject);
                 Assert.AreEqual(15f, component.System.GetCurrent(Armor));
                 Assert.AreEqual(2f, component.System.FindAbility(ability).Level);

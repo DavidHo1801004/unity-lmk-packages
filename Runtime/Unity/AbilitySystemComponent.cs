@@ -35,8 +35,8 @@ namespace LMK.Runtime.AbilitySystem
     /// </summary>
     /// <remarks>
     /// <c>Awake</c> creates the unit, so other components can subscribe to it in their <c>Awake</c> or <c>OnEnable</c>.
-    /// <c>Start</c> sets the owner and avatar, then adds the sets, applies the startup effects and grants the abilities.
-    /// <c>OnDestroy</c> shuts the unit down. Gameplay goes through <see cref="System"/>.
+    /// <c>Start</c> sets the owner and avatar, then adds the sets, applies the startup effects and grants the abilities,
+    /// then raises <see cref="OnSystemInitialized"/>. <c>OnDestroy</c> shuts the unit down. Gameplay goes through <see cref="System"/>.
     /// </remarks>
     [DefaultExecutionOrder(-50), DisallowMultipleComponent]
     [AddComponentMenu("LMK/Ability System/Ability System Component")]
@@ -98,6 +98,18 @@ namespace LMK.Runtime.AbilitySystem
 
         public IList<DefaultAbility> DefaultAbilities => defaultAbilities;
 
+        /// <summary>
+        /// Whether <c>Start</c> has set the unit up: its default sets added, startup effects applied and default
+        /// abilities granted. A subscriber that may come later than <see cref="OnSystemInitialized"/> checks this first.
+        /// </summary>
+        public bool IsInitialized { get; private set; }
+
+        /// <summary>
+        /// Called once, at the end of <c>Start</c>, when the unit has its default sets, startup effects and default
+        /// abilities. Not called if the unit was shut down before or during <c>Start</c>.
+        /// </summary>
+        public event Action<AbilitySystemComponent> OnSystemInitialized;
+
         private bool started;
 
         protected virtual void Awake()
@@ -124,6 +136,11 @@ namespace LMK.Runtime.AbilitySystem
             foreach (var grant in defaultAbilities)
                 if (grant.ability != null)
                     System.GiveAbility(grant.ability, grant.level > 0 ? grant.level : 1f, grant.inputId);
+
+            if (System.IsShuttingDown) return;      // a startup effect or ability can shut the unit down
+
+            IsInitialized = true;
+            OnSystemInitialized?.Invoke(this);
         }
 
         protected virtual void OnDestroy()

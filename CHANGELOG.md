@@ -4,6 +4,12 @@ All notable changes to this package are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-02
+
+### Added
+- `GameplayAbilitySystem.OnAttributesRemoved`: raised once per attribute set removed, after the attributes no other set lists are gone, the counterpart of `OnAttributesInitialized`. No change events are raised for the removed attributes.
+- `AbilitySystemComponent.OnSystemInitialized` and `IsInitialized`: raised and set at the end of `Start`, once the unit has its default sets, startup effects and default abilities.
+
 ## [0.2.0] - 2026-11-19
 
 ### Removed

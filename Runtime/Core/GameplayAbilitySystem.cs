@@ -60,6 +60,12 @@ namespace LMK.Runtime.AbilitySystem
         public event Action<AttributeSetDefinition> OnAttributesInitialized;
 
         /// <summary>
+        /// Called once per attribute set removed, after the attributes no other set lists are gone. An attribute another
+        /// set still lists stays: check it with <see cref="HasAttribute"/>.
+        /// </summary>
+        public event Action<AttributeSetDefinition> OnAttributesRemoved;
+
+        /// <summary>
         /// Called for every gameplay event the unit handles.
         /// </summary>
         public event Action<GameplayTag, GameplayEventData> OnGameplayEvent;
@@ -891,6 +897,8 @@ namespace LMK.Runtime.AbilitySystem
         internal void RaiseAttributeChanged(AttributeChange _Change) => OnAttributeChanged?.Invoke(_Change);
 
         internal void RaiseAttributesInitialized(AttributeSetDefinition _Set) => OnAttributesInitialized?.Invoke(_Set);
+
+        internal void RaiseAttributesRemoved(AttributeSetDefinition _Set) => OnAttributesRemoved?.Invoke(_Set);
 
         private sealed class Disposer : IDisposable
         {

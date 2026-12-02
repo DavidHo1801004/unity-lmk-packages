@@ -11,7 +11,7 @@ The runtime API is in the `LMK.Runtime.AbilitySystem` namespace. The core is pla
 
 From code, `unit.AddAttributeSet(set, level, initialValues)` does the same. Initial values apply only to the attributes that set adds: an attribute the unit already has keeps its value. A value with a curve is multiplied by the curve at `level`. Values are clamped by the attribute's bounds, and no change event is raised.
 
-The component creates its unit (`System`, a `GameplayAbilitySystem`) in `Awake`, in the world of the scene's `AbilitySystemWorldRunner` (one is created if the scene has none), and sets it up in `Start`. The runner steps the world every frame: in `Update`, or in `FixedUpdate` with *Step In Fixed Update* on its `AbilitySystemSettings`.
+The component creates its unit (`System`, a `GameplayAbilitySystem`) in `Awake`, in the world of the scene's `AbilitySystemWorldRunner` (one is created if the scene has none), and sets it up in `Start`. At the end of `Start` it raises `OnSystemInitialized` and sets `IsInitialized`: a component that may subscribe later checks `IsInitialized` first. The runner steps the world every frame: in `Update`, or in `FixedUpdate` with *Step In Fixed Update* on its `AbilitySystemSettings`.
 
 ```csharp
 public sealed class PlayerHud : MonoBehaviour
@@ -52,7 +52,8 @@ world.Advance(3);           // three seconds, in steps of at most MaxStep
 | `GetBase(a)`, `GetCurrent(a)`, `HasAttribute(a)`, `GetAttributes()` | Read values. A missing attribute reads 0. |
 | `AddAttributeSet(set, level)`, `RemoveAttributeSet(set)` | Give or take a set's attributes. |
 | `SetAttributeBase(a, value)` | Set a base value directly, clamped to the registry bounds. |
-| `OnAttributeChanged`, `OnAttributesInitialized` | Change events, raised at once. Never for meta attributes. |
+| `OnAttributeChanged` | A current value changed, raised at once. Never for meta attributes. |
+| `OnAttributesInitialized`, `OnAttributesRemoved` | A set was added or removed, once per set, without change events. After a removal, an attribute another set still lists stays: check with `HasAttribute`. |
 
 Values follow UE 5.4's aggregator: base, then the six `ModifierOp`s by evaluation channel, clamped to the registry bounds. `AttributeBehaviour`s react to changes: `TransferMetaAttribute` moves damage from a meta attribute to health, `SendEventOnThreshold` sends a gameplay event when a value crosses a threshold.
 

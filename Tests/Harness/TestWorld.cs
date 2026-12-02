@@ -55,6 +55,7 @@ namespace LMK.Editor.AbilitySystem.Tests
     {
         public readonly List<AttributeChange> Changes = new();
         public readonly List<AttributeSetDefinition> Initialized = new();
+        public readonly List<AttributeSetDefinition> SetsRemoved = new();
         public readonly List<GameplayEventData> GameplayEvents = new();
         public readonly List<(GameplayEffectSpec Spec, ActiveEffectHandle Handle)> Applied = new();
         public readonly List<(ActiveGameplayEffect Effect, RemovalInfo Info)> Removed = new();
@@ -70,6 +71,7 @@ namespace LMK.Editor.AbilitySystem.Tests
         {
             _Unit.OnAttributeChanged += Changes.Add;
             _Unit.OnAttributesInitialized += Initialized.Add;
+            _Unit.OnAttributesRemoved += SetsRemoved.Add;
             _Unit.OnGameplayEvent += (_, data) => GameplayEvents.Add(data);
             _Unit.OnEffectAppliedToSelf += (spec, handle) => Applied.Add((spec, handle));
             _Unit.OnEffectRemoved += (effect, info) => Removed.Add((effect, info));
@@ -84,6 +86,7 @@ namespace LMK.Editor.AbilitySystem.Tests
         {
             Changes.Clear();
             Initialized.Clear();
+            SetsRemoved.Clear();
             GameplayEvents.Clear();
             Applied.Clear();
             Removed.Clear();

@@ -198,6 +198,7 @@ namespace LMK.Runtime.AbilitySystem
 
         /// <summary>
         /// Remove a set. Attributes no other set lists go; modifiers on them wait for the attribute to come back.
+        /// No change events; one <c>OnAttributesRemoved</c>.
         /// </summary>
         public bool RemoveSet(AttributeSetDefinition _Set)
         {
@@ -217,6 +218,7 @@ namespace LMK.Runtime.AbilitySystem
             }
 
             InvalidateHandles();
+            system.RaiseAttributesRemoved(_Set);
             return true;
         }
 
