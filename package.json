@@ -1,6 +1,6 @@
 {
   "name": "com.lmk.abilitysystem",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "displayName": "LMK Ability System",
   "description": "Gameplay ability system for Unity modelled on Unreal Engine 5 GAS: registry-defined gameplay attributes, gameplay effects, abilities and cues, driven by gameplay tags.",
   "unity": "6000.3",

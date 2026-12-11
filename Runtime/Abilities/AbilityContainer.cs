@@ -24,6 +24,10 @@ namespace LMK.Runtime.AbilitySystem
         private readonly Dictionary<GameplayTag, int> blockedTags = new();
         private int nextActivationId;
 
+        // Reused by TickTasks so the per-step task tick allocates nothing.
+        private readonly List<AbilityInstance> tickInstances = new();
+        private readonly List<AbilityTask> tickTasks = new();
+
         public AbilityContainer(GameplayAbilitySystem _Owner)
         {
             owner = _Owner;
@@ -559,13 +563,50 @@ namespace LMK.Runtime.AbilitySystem
         /// <summary>
         /// Tick every running task that asks for it, after the unit's effects ticked.
         /// </summary>
+        /// <remarks>
+        /// Runs every step for every unit, so it allocates nothing: the list is locked and walked in place, and each
+        /// spec's instances and each instance's tasks are copied into reused buffers before any of them ticks. The
+        /// world never re-enters a step, so one pair of buffers per container is enough.
+        /// </remarks>
         public void TickTasks(double _Time, double _DeltaTime)
         {
-            foreach (var spec in specs.Snapshot())
-                foreach (var instance in spec.ActiveInstances.ToList())
-                    foreach (var task in instance.tasks.ToArray())
-                        if (!task.IsEnded && task.TicksWithWorld)
-                            task.Tick(_Time, _DeltaTime);
+            specs.Lock();
+            try
+            {
+                for (int i = 0; i < specs.SlotCount; i++)
+                {
+                    var spec = specs.SlotAt(i);
+                    if (spec.IsRemoved || !spec.IsActive) continue;
+
+                    tickInstances.Clear();
+                    if (spec.PerActorInstance != null && spec.PerActorInstance.IsActive)
+                        tickInstances.Add(spec.PerActorInstance);
+                    foreach (var instance in spec.executionInstances)
+                        if (instance.IsActive)
+                            tickInstances.Add(instance);
+
+                    foreach (var instance in tickInstances)
+                    {
+                        if (instance.tasks.Count == 0) continue;
+
+                        // Copied by hand: AddRange on Unity's Mono allocates a temporary array.
+                        tickTasks.Clear();
+                        foreach (var task in instance.tasks)
+                            tickTasks.Add(task);
+                        foreach (var task in tickTasks)
+                            if (!task.IsEnded && task.TicksWithWorld)
+                                task.Tick(_Time, _DeltaTime);
+                    }
+
+                    if (owner.IsShuttingDown) break;
+                }
+            }
+            finally
+            {
+                tickInstances.Clear();
+                tickTasks.Clear();
+                specs.Unlock();
+            }
         }
 
         /// <summary>

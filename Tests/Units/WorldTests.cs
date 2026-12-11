@@ -43,6 +43,36 @@ namespace LMK.Editor.AbilitySystem.Tests
         }
 
         [Test]
+        public void Step_AllocatesNothing_WithIdleAbilities_RunningTasks_AndLastingEffects()
+        {
+            var idle = w.Ability(a => a.Logic(TestLogic.EndAtOnce()));
+            var waitingPerActor = w.Ability(a => a.Logic(ctx => ctx.Delay(1000)));
+            var waitingPerExecution = w.Ability(a => a.InstancedPerExecution().Logic(ctx => ctx.Delay(1000)));
+            var lasting = w.Effect(e => e.Duration(1000));
+            var periodic = w.Effect(e => e.Infinite().Period(1000));
+
+            for (int i = 0; i < 20; i++)
+            {
+                var unit = w.MakeUnit((A, 0f));
+                for (int j = 0; j < 5; j++) unit.GiveAbility(idle);
+
+                unit.TryActivateAbility(unit.GiveAbility(waitingPerActor));
+                var perExecution = unit.GiveAbility(waitingPerExecution);
+                unit.TryActivateAbility(perExecution);
+                unit.TryActivateAbility(perExecution);
+
+                unit.ApplyEffectToSelf(lasting);
+                unit.ApplyEffectToSelf(periodic);
+            }
+
+            // Warm up: JIT and the reused buffers' first growth.
+            for (int i = 0; i < 5; i++) w.World.Step(0.01);
+
+            // Called as a static method: importing its namespace would make NUnit's Is ambiguous in this file.
+            Assert.That(() => w.World.Step(0.01), UnityEngine.TestTools.Constraints.ConstraintExtensions.AllocatingGCMemory(Is.Not));
+        }
+
+        [Test]
         public void Step_RefusesMoreThanMaxStep_AndBadTimes()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => w.World.Step(0.5));

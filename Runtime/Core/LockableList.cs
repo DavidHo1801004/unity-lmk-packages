@@ -17,11 +17,14 @@ namespace LMK.Runtime.AbilitySystem
         private readonly List<T> items = new();
         private readonly List<T> pendingAdds = new();
         private readonly Func<T, bool> isRemoved;
+        // Built once: a lambda over isRemoved in Unlock would allocate a delegate on every unlock.
+        private readonly Predicate<T> isRemovedPredicate;
         private int lockCount;
 
         public LockableList(Func<T, bool> _IsRemoved)
         {
             isRemoved = _IsRemoved ?? throw new ArgumentNullException(nameof(_IsRemoved));
+            isRemovedPredicate = new Predicate<T>(_IsRemoved);
         }
 
         public bool IsLocked => lockCount > 0;
@@ -47,7 +50,7 @@ namespace LMK.Runtime.AbilitySystem
             if (lockCount == 0) throw new InvalidOperationException("The list is not locked.");
             if (--lockCount > 0) return;
 
-            items.RemoveAll(e => isRemoved(e));
+            items.RemoveAll(isRemovedPredicate);
             foreach (var item in pendingAdds)
                 if (!isRemoved(item))
                     items.Add(item);
@@ -96,15 +99,13 @@ namespace LMK.Runtime.AbilitySystem
         }
 
         /// <summary>
-        /// Iterate the items in place, skipping removed ones and never seeing pending adds. Lock the list first if the
-        /// visit may change it.
+        /// The slots iterated in place, removed items included and pending adds excluded: with
+        /// <see cref="SlotAt"/>, an iteration that allocates nothing. Lock the list first, skip removed items, and check
+        /// the count on every pass, since <see cref="Clear"/> may empty it.
         /// </summary>
-        public void ForEach(Action<T> _Visit)
-        {
-            for (int i = 0; i < items.Count; i++)
-                if (!isRemoved(items[i]))
-                    _Visit(items[i]);
-        }
+        public int SlotCount => items.Count;
+
+        public T SlotAt(int _Index) => items[_Index];
 
         /// <summary>
         /// Drop every item at once, without unlock processing.

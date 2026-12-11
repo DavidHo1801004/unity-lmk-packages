@@ -781,31 +781,35 @@ namespace LMK.Runtime.AbilitySystem
             effects.Lock();
             try
             {
-                effects.ForEach(effect =>
-                {
-                    if (owner.IsShuttingDown || effect.IsRemoved) return;
-
-                    if (effect.IsPeriodic && !effect.IsInhibited)
-                    {
-                        while (true)
-                        {
-                            double due = effect.PeriodStart + (effect.PeriodsDone + 1) * effect.Spec.Period;
-                            if (_Now < due - EPSILON || (effect.HasDuration && due > effect.EndTime + EPSILON)) break;
-
-                            effect.PeriodsDone++;
-                            ExecutePeriod(effect);
-                            if (effect.IsRemoved || owner.IsShuttingDown) return;
-                        }
-                    }
-
-                    if (effect.HasDuration && _Now >= effect.EndTime - EPSILON)
-                        OnDurationExpired(effect, _Now);
-                });
+                // An index loop, not ForEach with a lambda: this runs every step for every unit and must not allocate.
+                for (int i = 0; i < effects.SlotCount; i++)
+                    TickEffect(effects.SlotAt(i), _Now);
             }
             finally
             {
                 effects.Unlock();
             }
+        }
+
+        private void TickEffect(ActiveGameplayEffect _Effect, double _Now)
+        {
+            if (owner.IsShuttingDown || _Effect.IsRemoved) return;
+
+            if (_Effect.IsPeriodic && !_Effect.IsInhibited)
+            {
+                while (true)
+                {
+                    double due = _Effect.PeriodStart + (_Effect.PeriodsDone + 1) * _Effect.Spec.Period;
+                    if (_Now < due - EPSILON || (_Effect.HasDuration && due > _Effect.EndTime + EPSILON)) break;
+
+                    _Effect.PeriodsDone++;
+                    ExecutePeriod(_Effect);
+                    if (_Effect.IsRemoved || owner.IsShuttingDown) return;
+                }
+            }
+
+            if (_Effect.HasDuration && _Now >= _Effect.EndTime - EPSILON)
+                OnDurationExpired(_Effect, _Now);
         }
         #endregion
 

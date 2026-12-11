@@ -4,6 +4,14 @@ All notable changes to this package are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-11
+
+### Fixed
+- The world step no longer allocates every frame. Previously the task tick copied each unit's abilities, and the instances of every granted ability, active or not, while the effects tick and list unlocks allocated delegates. This caused GC spikes that grew with the number of units and abilities. The cue flush now reuses its buffers too.
+
+### Changed
+- `GameplayCueQueue.Flush` called from inside a cue handler does nothing: events queued meanwhile go out on the next flush.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

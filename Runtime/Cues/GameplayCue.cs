@@ -121,7 +121,13 @@ namespace LMK.Runtime.AbilitySystem
     /// </summary>
     public sealed class GameplayCueQueue : ICueDispatcher
     {
-        private readonly List<(GameplayAbilitySystem Target, GameplayTag Tag, GameplayCueEvent Event, GameplayCueParameters Parameters)> queue = new();
+        private List<(GameplayAbilitySystem Target, GameplayTag Tag, GameplayCueEvent Event, GameplayCueParameters Parameters)> queue = new();
+
+        // Reused by Flush so a step with cues allocates nothing: the queue swaps with this buffer.
+        private List<(GameplayAbilitySystem Target, GameplayTag Tag, GameplayCueEvent Event, GameplayCueParameters Parameters)> flushing = new();
+        private readonly HashSet<(GameplayAbilitySystem, GameplayTag)> added = new();
+        private readonly HashSet<(GameplayAbilitySystem, GameplayTag)> removed = new();
+        private bool isFlushing;
 
         /// <summary>
         /// Who receives the events, or <see langword="null"/> to drop them (a world without presentation).
@@ -136,36 +142,51 @@ namespace LMK.Runtime.AbilitySystem
             queue.Add((_Target, _CueTag, _Event, _Parameters ?? new GameplayCueParameters { OriginalTag = _CueTag }));
         }
 
+        /// <remarks>
+        /// Events queued while flushing, by a handler, wait for the next flush. A flush called from inside a handler
+        /// does nothing.
+        /// </remarks>
         public void Flush()
         {
-            if (queue.Count == 0) return;
+            if (queue.Count == 0 || isFlushing) return;
 
-            var events = new List<(GameplayAbilitySystem Target, GameplayTag Tag, GameplayCueEvent Event, GameplayCueParameters Parameters)>(queue);
-            queue.Clear();
+            var events = queue;
+            queue = flushing;
+            flushing = events;
+            isFlushing = true;
 
-            // An add and a remove of the same cue in one step: neither is shown.
-            var added = new HashSet<(GameplayAbilitySystem, GameplayTag)>();
-            var removed = new HashSet<(GameplayAbilitySystem, GameplayTag)>();
-            foreach (var (target, tag, type, _) in events)
+            try
             {
-                if (type == GameplayCueEvent.OnActive) added.Add((target, tag));
-                if (type == GameplayCueEvent.Removed) removed.Add((target, tag));
+                // An add and a remove of the same cue in one step: neither is shown.
+                foreach (var (target, tag, type, _) in events)
+                {
+                    if (type == GameplayCueEvent.OnActive) added.Add((target, tag));
+                    if (type == GameplayCueEvent.Removed) removed.Add((target, tag));
+                }
+
+                added.IntersectWith(removed);
+
+                foreach (var (target, tag, type, parameters) in events)
+                {
+                    if (type != GameplayCueEvent.Executed && added.Contains((target, tag))) continue;
+
+                    try
+                    {
+                        Handler?.HandleCue(target, tag, type, parameters);
+                    }
+                    catch (Exception exception)
+                    {
+                        Debug.LogException(exception);
+                    }
+                }
             }
-
-            added.IntersectWith(removed);
-
-            foreach (var (target, tag, type, parameters) in events)
+            finally
             {
-                if (type != GameplayCueEvent.Executed && added.Contains((target, tag))) continue;
-
-                try
-                {
-                    Handler?.HandleCue(target, tag, type, parameters);
-                }
-                catch (Exception exception)
-                {
-                    Debug.LogException(exception);
-                }
+                // Cleared so the buffers don't keep units and parameters alive between steps.
+                events.Clear();
+                added.Clear();
+                removed.Clear();
+                isFlushing = false;
             }
         }
 
