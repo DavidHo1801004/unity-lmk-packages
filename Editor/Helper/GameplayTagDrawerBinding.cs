@@ -62,6 +62,41 @@ namespace LMK.Editor.GameplayTags
         }
 
         /// <summary>
+        /// Add a warning icon at the end of a field with a tag filter, hidden until the returned action finds something
+        /// to warn about, see <see cref="GameplayTagScope.GetWarning"/>. Call it whenever the field's display refreshes.
+        /// </summary>
+        public static Action AddScopeWarning(AlignedField _Field, SerializedProperty _Property, GameplayTagScope _Scope, bool _IsContainer)
+        {
+            if (_Scope == null) return () => { };
+
+            string propertyPath = _Property.propertyPath;
+
+            var icon = new Image
+            {
+                name = "tag-filter-warning",
+                image = EditorGUIUtility.IconContent("console.warnicon.sml").image,
+                scaleMode = ScaleMode.ScaleToFit,
+            };
+            icon.style.width = 16;
+            icon.style.height = 16;
+            icon.style.flexShrink = 0;
+            icon.style.marginLeft = 2;
+            icon.style.display = DisplayStyle.None;
+            _Field.Add(icon);
+
+            return () =>
+            {
+                if (!GameplayTagDrawerHelper.IsAlive(_Property)) return;
+
+                var assigned = GameplayTagScope.ReadAssigned(_Property.serializedObject.targetObjects, propertyPath, _IsContainer);
+                string warning = _Scope.GetWarning(TagRegistryService.Snapshot.Root, assigned);
+
+                icon.tooltip = warning ?? string.Empty;
+                icon.style.display = warning == null ? DisplayStyle.None : DisplayStyle.Flex;
+            };
+        }
+
+        /// <summary>
         /// A left click on <paramref name="_Target"/>: while any selected object holds missing tags, the only action
         /// offered is to remove them, then <paramref name="_AfterRemoveMissing"/> is called. Otherwise
         /// <paramref name="_OpenPicker"/> is called. Clicks on buttons inside the target (a tag's ×) are ignored.

@@ -51,6 +51,8 @@ namespace LMK.Editor.GameplayTags
 
         public bool SingleSelection { get; set; }
 
+        private GameplayTagScope scope;
+
         private string windowLabelValue;
         public string WindowLabel
         {
@@ -75,17 +77,20 @@ namespace LMK.Editor.GameplayTags
         /// <param name="_SelectedTags"> Initially selected full tags. </param>
         /// <param name="_OnSelectionChanged"> Called with the selected tags every time the selection changes. </param>
         /// <param name="_OnCleared"> Called by Clear instead of <paramref name="_OnSelectionChanged"/>, when set. </param>
+        /// <param name="_Scope"> The only tags offered, or <see langword="null"/> for every tag. </param>
         public static GameplayTagSelectionWindow Open(
             Vector2 _GUILocation,
             string _WindowLabel,
             bool _SingleSelection,
             IEnumerable<GameplayTag> _SelectedTags,
             Action<GameplayTag[]> _OnSelectionChanged,
-            Action _OnCleared = null)
+            Action _OnCleared = null,
+            GameplayTagScope _Scope = null)
         {
             var window = CreateInstance<GameplayTagSelectionWindow>();
             window.SingleSelection = _SingleSelection;
             window.WindowLabel = _WindowLabel;
+            window.scope = _Scope;
             window.OnTagSelectionChanged += _OnSelectionChanged;
             if (_OnCleared != null)
                 window.OnSelectionCleared += _OnCleared;
@@ -121,6 +126,7 @@ namespace LMK.Editor.GameplayTags
             // Tag tree
             controlPanel = root.Q<GameplayTagControlPanel>();
             controlPanel.ShowHelpBoxMessage = MessageBoxDisplay.Never;
+            controlPanel.Scope = scope;
 
             CreateToolbar(root.Q("toolbar"));
 

@@ -17,7 +17,8 @@ namespace LMK.Editor.GameplayTags
     /// While any selected object holds missing tags, a click offers only "Remove N missing tag(s)".
     /// Otherwise it opens the picker. The picker's changes are applied to each selected object as a diff (append added
     /// tags, remove removed ones), so untouched entries keep their indices. When the selected objects hold different
-    /// tags, the field shows "- Mixed -" and the picker starts with the tags they all hold.
+    /// tags, the field shows "- Mixed -" and the picker starts with the tags they all hold. The field's
+    /// <see cref="GameplayTagFilterAttribute"/> limits the tags the picker shows, never the ones the field holds.
     /// </remarks>
     [CustomPropertyDrawer(typeof(GameplayTagContainer))]
     internal sealed class GameplayTagContainerDrawer : PropertyDrawer
@@ -43,6 +44,9 @@ namespace LMK.Editor.GameplayTags
 
             var root = GameplayTagDrawerBinding.CreateField(_Property.displayName, visualTree.CloneTree(), USS_CLASS, true);
 
+            var scope = GameplayTagScope.Of(fieldInfo);
+            var refreshWarning = GameplayTagDrawerBinding.AddScopeWarning(root, _Property, scope, true);
+
             string propertyPath = _Property.propertyPath;
             var serializedObject = _Property.serializedObject;
 
@@ -55,6 +59,7 @@ namespace LMK.Editor.GameplayTags
             {
                 if (!GameplayTagDrawerHelper.IsAlive(tagsProperty)) return;
 
+                refreshWarning();
                 PopulateTagDisplays(serializedObject.targetObjects, propertyPath, contentSwitcher, contentContainer, placeholder, OnRemoveTag);
             }
 
@@ -115,7 +120,8 @@ namespace LMK.Editor.GameplayTags
 
                         GameplayTagDrawerHelper.RemoveAllLive(targets, propertyPath, UNDO_CLEAR);
                         AfterWrite();
-                    });
+                    },
+                    _Scope: scope);
             });
 
             // Compact list: only offered when None entries exist (left by prefab-safe removal).

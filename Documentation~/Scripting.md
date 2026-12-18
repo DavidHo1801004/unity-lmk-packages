@@ -48,6 +48,10 @@ The container caches resolved handles, so queries don't resolve tags one by one.
 
 `None` entries can appear in the serialized list: removing a missing tag from a prefab asset sets it to `None`, so prefab overrides keep their list indices. Queries, `Count` and enumeration skip them.
 
+## GameplayTagFilterAttribute
+
+`[GameplayTagFilter(params string[] paths)]` on a serialized `GameplayTag` or `GameplayTagContainer` field, or an array or list of them, limits the Inspector's tag picker to the tags at `paths` and their descendants, in every registry. It has no effect at runtime, and doesn't validate tags that code assigns.
+
 ## GameplayTagQuery
 
 A serializable test of a set of tags. It matches any `IGameplayTagSet`, such as a `GameplayTagContainer`.

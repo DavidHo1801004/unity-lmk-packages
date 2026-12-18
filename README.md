@@ -150,6 +150,15 @@ In the Inspector, both fields line up with the fields around them. A Gameplay Ta
 
 Clicking a field opens the tag picker. Its toolbar has a search field (same syntax as the Gameplay Tag Editor's), *Clear*, and an options menu (*Collapse All*, *Expand All*, *Open Tag Manager*). When you edit a container on several objects, the picker starts with the tags they all hold. Ticking a tag adds it to every object, unticking one removes it from every object, and tags only some of the objects hold stay as they are. *Clear* empties every object's container.
 
+To offer only some tags, put `[GameplayTagFilter]` on the field, with one or more tag paths:
+
+```csharp
+[SerializeField, GameplayTagFilter("Ability.Cooldown", "Status")]
+private GameplayTag cooldownTag;
+```
+
+The picker then shows only those tags and their descendants, in every registry, and its search works within them. It also works on containers, and on arrays and lists of either. The filter only limits the picker: code can assign any tag, and a tag the field already holds is kept. The field shows a warning icon when it holds a tag outside the filter, or when a path in the filter isn't a tag. Paths are case-sensitive text and don't follow renames, so update them when you rename the tag. While none of the paths exist, the picker shows every tag.
+
 ### Generated constants
 
 `Assets/GameplayTags/Generated/GameplayTags.g.cs` holds one constant per tag, in a nested class per registry: `Tags.Main` for the main registry, and one class per package registry. A constant's name is its path with `.` replaced by `_`. It stores the tag's IDs, so it keeps working after the tag is renamed. Commit the file with the registry.
@@ -219,13 +228,13 @@ An empty query matches nothing: check `IsEmpty` where no query should mean no re
       { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.lmk" ] }
     ],
     "dependencies": {
-      "com.lmk.gameplaytags": "2.1.0"
+      "com.lmk.gameplaytags": "2.2.0"
     }
     ```
 - **Git URL:** add the three packages in *Package Manager → + → Add package from git URL*, in this order, since Git URLs don't resolve dependencies:
   1. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.editor/0.4.0`
   2. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.registry/1.0.0`
-  3. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.gameplaytags/2.1.0`
+  3. `https://github.com/DavidHo1801004/unity-lmk-packages.git#com.lmk.gameplaytags/2.2.0`
 - **Embedded:** copy the `com.lmk.gameplaytags` folder into your project's `Packages/` folder, and install `com.lmk.editor` and `com.lmk.registry`.
 
 The package is published on branch `upm/com.lmk.gameplaytags`, with one tag per version (`com.lmk.gameplaytags/<version>`).

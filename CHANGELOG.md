@@ -3,6 +3,11 @@
 All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-18
+
+### Added
+- `[GameplayTagFilter("Ability.Cooldown", "Status")]` on a `GameplayTag` or `GameplayTagContainer` field, or a list of them, limits the tag picker to those tags and their descendants. Search works within them. The field shows a warning icon when it holds a tag outside the filter, which is kept, or when the filter names a tag that doesn't exist.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added

@@ -14,7 +14,7 @@ namespace LMK.Editor.GameplayTags
     /// <remarks>
     /// Shows the tag's current path, "&lt;name&gt; (deleted)" when it doesn't resolve, or "- Mixed -" when the selected
     /// objects hold different tags. While any selected object holds a missing tag, a click offers only
-    /// "Clear missing tag". Otherwise it opens the picker.
+    /// "Clear missing tag". Otherwise it opens the picker, limited by the field's <see cref="GameplayTagFilterAttribute"/>.
     /// </remarks>
     [CustomPropertyDrawer(typeof(GameplayTag))]
     internal sealed class GameplayTagDrawer : PropertyDrawer
@@ -35,6 +35,9 @@ namespace LMK.Editor.GameplayTags
 
             var root = GameplayTagDrawerBinding.CreateField(_Property.displayName, visualTree.CloneTree(), USS_CLASS, false);
 
+            var scope = GameplayTagScope.Of(fieldInfo);
+            var refreshWarning = GameplayTagDrawerBinding.AddScopeWarning(root, _Property, scope, false);
+
             // The box and the arrow after it are clicked together. The picker opens under the box.
             var clickArea = root.Q<VisualElement>("main-container");
             var box = root.Q<VisualElement>("tag-box");
@@ -45,6 +48,8 @@ namespace LMK.Editor.GameplayTags
             void RefreshDisplay()
             {
                 if (!GameplayTagDrawerHelper.IsAlive(_Property)) return;
+
+                refreshWarning();
 
                 if (_Property.hasMultipleDifferentValues)
                 {
@@ -90,7 +95,8 @@ namespace LMK.Editor.GameplayTags
                             _Property.serializedObject.ApplyModifiedProperties();
 
                             RefreshDisplay();
-                        });
+                        },
+                        _Scope: scope);
                 });
 
             return root;

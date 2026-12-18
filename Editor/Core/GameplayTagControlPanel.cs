@@ -105,6 +105,23 @@ namespace LMK.Editor.GameplayTags
             }
         }
 
+        private GameplayTagScope scope;
+        /// <summary>
+        /// The only tags shown, or <see langword="null"/> for every tag. Also every tag while none of the scope's paths
+        /// exist.
+        /// </summary>
+        internal GameplayTagScope Scope
+        {
+            get => scope;
+            set
+            {
+                if (value == scope) return;
+
+                scope = value;
+                RefreshTagTree();
+            }
+        }
+
         private MessageBoxDisplay showHelpBoxMessage;
         /// <summary>
         /// Should the control panel display a help box message under tag tree.
@@ -191,6 +208,7 @@ namespace LMK.Editor.GameplayTags
             tagTreeScrollView.Clear();
 
             treeOptions.ShowSelectBox = OnSelectBoxCallback != null;
+            treeOptions.Scope = scope != null && scope.HasKnownPath(snapshot.Root) ? scope : null;
 
             TagTree = new GameplayTagTreeElement(snapshot.Root, treeOptions);
             tagTreeScrollView.Add(TagTree);

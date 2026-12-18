@@ -58,6 +58,7 @@ namespace LMK.Editor.GameplayTags
         private readonly Label label;
         private readonly Toggle selectBox;
         private readonly Label nameLabel;
+        private readonly bool selectable;
         private TagMarkerStrip markerStrip;
 
         // The move preview shown under this tag while a drag hovers it, and the foldout value before it opened.
@@ -89,6 +90,11 @@ namespace LMK.Editor.GameplayTags
         /// Whether the select box is checked.
         /// </summary>
         internal bool Selected => selectBox.value;
+
+        /// <summary>
+        /// Whether the tag has a select box: not a registry header, nor outside the tree's scope.
+        /// </summary>
+        internal bool ShowsSelectBox => selectBox.style.display.value != DisplayStyle.None;
 
         /// <summary>
         /// Whether any descendant's select box is checked, as of the last <see cref="TagSelectionSyncEvent"/>.
@@ -167,14 +173,19 @@ namespace LMK.Editor.GameplayTags
             else
                 tagFoldoutLookup.Add(_NodeData.Key, foldout.value);
 
+            // Only leads to the scope's tags: opened to show them, without writing the remembered foldout state.
+            selectable = !_NodeData.IsRegistryHeader && (_Options.Scope == null || _Options.Scope.Contains(_NodeData));
+            if (_Options.Scope != null && !selectable)
+                foldout.SetValueWithoutNotify(true);
+
             // Registry badge, on registry headers only.
             var registryBadge = root.Q<Label>("sources-label");
             registryBadge.style.display = _NodeData.IsRegistryHeader ? DisplayStyle.Flex : DisplayStyle.None;
             registryBadge.text = _NodeData.IsReadOnly ? $"{KindLabel(_NodeData.RegistryKind)}, read-only" : KindLabel(_NodeData.RegistryKind);
             registryBadge.tooltip = $"Registry {_NodeData.RegistryId}";
 
-            // Select toggle box. Registry headers can't be selected.
-            bool showSelectBox = _Options.ShowSelectBox && !_NodeData.IsRegistryHeader;
+            // Select toggle box. Registry headers and tags outside the scope can't be selected.
+            bool showSelectBox = _Options.ShowSelectBox && selectable;
             selectBox = root.Q<Toggle>("select-box");
             selectBox.style.display = showSelectBox ? DisplayStyle.Flex : DisplayStyle.None;
             selectBox.RegisterValueChangedCallback(OnSelectBoxValueChanged);
@@ -189,6 +200,8 @@ namespace LMK.Editor.GameplayTags
             // find the first child's elements inside the foldout before this element's own.
             foreach (var childNode in _NodeData.Children)
             {
+                if (_Options.Scope != null && !_Options.Scope.IsShown(childNode)) continue;
+
                 var childElement = new GameplayTagNodeElement(childNode, _Options);
                 AddChildItem(childElement);
                 foldout.Add(childElement);
@@ -382,9 +395,12 @@ namespace LMK.Editor.GameplayTags
             tagFoldoutLookup[TagNode.Key] = _Event.expanded;
         }
 
-        // Every node can match, since parent tags are valid tags too.
+        // Every node can match, since parent tags are valid tags too. Except, with a scope, the ones outside it: they
+        // are only shown for the tags below them.
         private void OnFilterMatch(FilterEvent _Event)
         {
+            if (options.Scope != null && !selectable) return;
+
             if (_Event.IsEmpty || _Event.query.Matches(this))
                 _Event.MarkMatched(this);
         }
@@ -479,6 +495,12 @@ namespace LMK.Editor.GameplayTags
         public bool ShowSelectBox;
 
         /// <summary>
+        /// The only tags shown, under their parents, or <see langword="null"/> for every tag. Parents outside the scope
+        /// can't be selected. Filters search within the scope.
+        /// </summary>
+        public GameplayTagScope Scope;
+
+        /// <summary>
         /// Called when a tag element context menu is requested.
         /// </summary>
         public Action<TagElementSelectCallback> ContextMenu;
@@ -515,6 +537,8 @@ namespace LMK.Editor.GameplayTags
 
             foreach (var childNode in _RootNode.Children)
             {
+                if (_Options.Scope != null && !_Options.Scope.IsShown(childNode)) continue;
+
                 var childElement = new GameplayTagNodeElement(childNode, _Options);
                 AddChildItem(childElement);
                 Add(childElement);
